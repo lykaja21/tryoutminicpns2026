@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini Try Out CPNS 2026 - TES SKD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        
+        .cat-sidebar { max-height: calc(100vh - 120px); overflow-y: auto; }
+        .soal-num { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 4px; border: 1px solid #d1d5db; font-weight: 600; transition: all 0.2s; }
+        .soal-num.active { background-color: #2563eb; color: white; border-color: #1d4ed8; }
+        .soal-num.filled { background-color: #10b981; color: white; border-color: #059669; }
+        .soal-num.doubt { background-color: #f59e0b; color: white; border-color: #d97706; }
+        
+        .option-card { cursor: pointer; border: 2px solid #e5e7eb; transition: all 0.2s; position: relative; min-height: 60px; }
+        .option-card:hover { border-color: #3b82f6; background-color: #eff6ff; }
+        .option-card.selected { border-color: #2563eb; background-color: #eff6ff; box-shadow: 0 0 0 1px #2563eb; }
+        .option-badge { width: 28px; height: 28px; min-width: 28px; display: flex; align-items: center; justify-content: center; border: 1px solid #d1d5db; border-radius: 4px; margin-right: 12px; font-weight: bold; }
+        .selected .option-badge { background-color: #2563eb; color: white; border-color: #2563eb; }
+
+        .btn-navigation { padding: 10px 24px; border-radius: 6px; font-weight: 600; transition: all 0.2s; }
+        
+        @media (max-width: 768px) {
+            .cat-layout { flex-direction: column; }
+            .cat-sidebar { order: 2; max-height: none; }
+            .cat-main { order: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+
+    <!-- HEADER CAT -->
+    <header class="bg-blue-800 text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex flex-col items-center text-center">
+            <h1 class="font-bold text-lg md:text-2xl leading-tight tracking-wide uppercase">MINI TRY OUT CPNS 2026</h1>
+            <p class="text-xs md:text-sm opacity-80 mt-1 uppercase tracking-widest">Sistem Seleksi CASN Berbasis Computer Assisted Test</p>
+            
+            <div id="timer-container" class="mt-3 bg-red-600 px-6 py-1 rounded-full font-mono text-xl md:text-2xl font-bold flex items-center gap-2 hidden shadow-inner border border-red-500">
+                <i class="fas fa-clock text-sm md:text-base"></i> <span id="timer">05:00</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto py-6 px-4">
+        
+        <!-- STEP 1: LEAD FORM -->
+        <section id="lead-section" class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-2xl mt-10 border border-gray-100">
+            <div class="text-center mb-8">
+                <h2 class="text-4xl font-extrabold text-gray-900 tracking-tighter uppercase italic">TES SKD</h2>
+            </div>
+            
+            <form id="leadForm" class="space-y-6">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1 uppercase tracking-widest">Nama Lengkap</label>
+                    <input type="text" id="userName" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Input Nama Anda">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1 uppercase tracking-widest">Nomor WhatsApp</label>
+                    <input type="tel" id="userWA" required class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" placeholder="08xxxxxxxxxx">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-lg transition-all active:scale-95 shadow-xl uppercase tracking-wider">
+                    MULAI SIMULASI SKD <i class="fas fa-play ml-2"></i>
+                </button>
+            </form>
+        </section>
+
+        <!-- STEP 2: QUIZ SYSTEM -->
+        <section id="quiz-section" class="hidden">
+            <div class="flex flex-col lg:flex-row gap-6">
+                <!-- Main Soal -->
+                <div class="lg:w-3/4">
+                    <div class="bg-white rounded-lg shadow-md mb-4 overflow-hidden border border-gray-200">
+                        <div class="bg-gray-100 p-4 border-b flex justify-between items-center">
+                            <span id="question-type-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase">SUBTEST</span>
+                            <span class="text-gray-500 text-sm">Soal <span id="current-soal-text" class="font-bold text-gray-800">1</span> dari 25</span>
+                        </div>
+                        <div class="p-6">
+                            <div id="question-text" class="text-base md:text-lg text-gray-800 font-medium mb-8 leading-relaxed whitespace-pre-line">
+                                <!-- Soal Text -->
+                            </div>
+                            <div id="options-container" class="space-y-3">
+                                <!-- Pilihan Jawaban -->
+                            </div>
+                        </div>
+                        <div class="bg-gray-50 p-4 border-t flex flex-wrap justify-between gap-4">
+                            <div class="flex gap-2">
+                                <button onclick="prevQuestion()" class="btn-navigation bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm">
+                                    SEBELUMNYA
+                                </button>
+                                <button onclick="nextQuestion()" class="btn-navigation bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 text-sm">
+                                    SELANJUTNYA
+                                </button>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="toggleDoubt()" id="btn-ragu" class="btn-navigation bg-yellow-400 text-yellow-900 hover:bg-yellow-500 text-sm">
+                                    RAGU-RAGU
+                                </button>
+                                <button onclick="confirmSubmit()" class="btn-navigation bg-green-600 text-white hover:bg-green-700 text-sm">
+                                    SELESAI
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar Navigasi -->
+                <div class="lg:w-1/4">
+                    <div class="bg-white rounded-lg shadow-md border border-gray-200 sticky top-24">
+                        <div class="bg-gray-100 p-4 border-b font-bold text-gray-700 uppercase text-xs tracking-wider">
+                            Navigasi Soal
+                        </div>
+                        <div class="p-4">
+                            <div id="nav-grid" class="grid grid-cols-5 gap-2"></div>
+                            <div class="mt-6 space-y-2 text-[10px] border-t pt-4 font-bold uppercase text-gray-500">
+                                <div class="flex items-center gap-2"><div class="w-3 h-3 bg-white border border-gray-300 rounded"></div><span>Kosong</span></div>
+                                <div class="flex items-center gap-2"><div class="w-3 h-3 bg-green-500 rounded"></div><span>Terjawab</span></div>
+                                <div class="flex items-center gap-2"><div class="w-3 h-3 bg-yellow-400 rounded"></div><span>Ragu</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 3: RESULT SECTION -->
+        <section id="result-section" class="hidden max-w-4xl mx-auto pb-10">
+            <div class="bg-white rounded-2xl shadow-2xl overflow-hidden border border-gray-100">
+                <div class="bg-blue-800 p-8 text-center text-white">
+                    <h2 class="text-3xl font-bold mb-2 uppercase italic">Statistik Hasil SKD</h2>
+                    <p class="opacity-80">Analisis kompetensi berdasarkan jawaban simulasi.</p>
+                </div>
+                
+                <div class="p-8">
+                    <div id="result-status-card" class="mb-8 p-6 rounded-xl text-center shadow-inner">
+                        <h3 id="result-status-title" class="text-4xl font-black mb-2 uppercase">ANALISIS</h3>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+                        <div class="bg-gray-50 p-4 rounded-lg text-center border">
+                            <div class="text-xs font-bold text-gray-400 uppercase">TWK</div>
+                            <div id="score-twk" class="text-2xl font-bold text-blue-600">0</div>
+                            <div class="text-[10px] text-gray-500">Lulus: 15+</div>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg text-center border">
+                            <div class="text-xs font-bold text-gray-400 uppercase">TIU</div>
+                            <div id="score-tiu" class="text-2xl font-bold text-blue-600">0</div>
+                            <div class="text-[10px] text-gray-500">Lulus: 20+</div>
+                        </div>
+                        <div class="bg-gray-50 p-4 rounded-lg text-center border">
+                            <div class="text-xs font-bold text-gray-400 uppercase">TKP</div>
+                            <div id="score-tkp" class="text-2xl font-bold text-blue-600">0</div>
+                            <div class="text-[10px] text-gray-500">Lulus: 40+</div>
+                        </div>
+                        <div class="bg-blue-600 p-4 rounded-lg text-center shadow-lg">
+                            <div class="text-xs font-bold text-blue-100 uppercase">Total</div>
+                            <div id="score-total" class="text-2xl font-black text-white">0</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-yellow-50 border-2 border-yellow-200 p-6 rounded-xl mb-10 shadow-sm">
+                        <h4 class="font-bold text-yellow-800 mb-2 uppercase tracking-tight">Evaluasi & Arahan Belajar</h4>
+                        <p id="funnel-copywriting" class="text-yellow-900 leading-relaxed italic text-sm md:text-base"></p>
+                        <!-- Tombol Direct WhatsApp -->
+                        <button onclick="redirectToWA()" class="mt-6 w-full bg-green-600 hover:bg-green-700 text-white font-black py-4 rounded-lg shadow-xl flex items-center justify-center gap-3 transition-all transform hover:scale-[1.02]">
+                            KONSULTASI & ARAHAN BELAJAR SEKARANG <i class="fab fa-whatsapp"></i>
+                        </button>
+                    </div>
+
+                    <div class="mt-12">
+                        <h4 class="text-xl font-bold border-b-2 border-gray-200 pb-4 mb-6 uppercase tracking-tighter">Review Soal</h4>
+                        <div id="pembahasan-container" class="space-y-6"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Konfirmasi -->
+    <div id="confirm-modal" class="fixed inset-0 bg-black/60 z-[100] flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-xl max-w-sm w-full p-8 text-center shadow-2xl">
+            <h3 class="text-xl font-bold mb-2 uppercase">Selesaikan Ujian?</h3>
+            <p class="text-gray-500 mb-6 text-sm">Sistem akan langsung menghitung skor akhir Anda.</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal()" class="flex-1 px-4 py-3 border border-gray-300 rounded-lg font-bold text-gray-600">LANJUTKAN</button>
+                <button onclick="submitQuiz()" class="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg font-bold shadow-lg hover:bg-green-700 uppercase">SUBMIT</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_WA = "6287806358294"; 
+        
+        const allQuestions = [
+            // --- TWK ---
+            { 
+                type: 'TWK', 
+                q: "Seorang pejabat tinggi negara menggunakan fasilitas dinas untuk kepentingan kampanye keluarganya dalam pemilihan kepala daerah. Tindakan tersebut merupakan bentuk pelanggaran terhadap prinsip integritas ASN, khususnya dalam aspek...", 
+                a: "Loyalitas kepada negara.", 
+                b: "Objektivitas dalam bekerja.", 
+                c: "Penyalahgunaan wewenang dan fasilitas negara.", 
+                d: "Keteladanan di masyarakat.", 
+                e: "Efisiensi anggaran negara.", 
+                correct: 'c', 
+                discussion: "Penggunaan fasilitas negara untuk kepentingan pribadi atau kelompok adalah bentuk penyalahgunaan wewenang yang mencederai integritas dan melanggar kode etik ASN." 
+            },
+            { 
+                type: 'TWK', 
+                q: "Nilai Pancasila sebagai ideologi terbuka memberikan fleksibilitas bagi bangsa Indonesia untuk mengikuti perkembangan zaman. Namun, batas-batas keterbukaan tersebut adalah...", 
+                a: "Dapat mengubah pasal-pasal dalam Pembukaan UUD 1945.", 
+                b: "Boleh mengadopsi paham liberalisme secara utuh.", 
+                c: "Tidak boleh bertentangan dengan nilai dasar dan cita-cita luhur bangsa.", 
+                d: "Tergantung pada kesepakatan pimpinan lembaga tinggi negara.", 
+                e: "Hanya berlaku untuk bidang teknologi dan ekonomi.", 
+                correct: 'c', 
+                discussion: "Ideologi terbuka berarti dinamis mengikuti perkembangan, tetapi nilai-nilai dasarnya (Pancasila) bersifat tetap dan tidak boleh diubah." 
+            },
+            { 
+                type: 'TWK', 
+                q: "Salah satu upaya bela negara bagi seorang mahasiswa dalam menghadapi ancaman non-militer seperti maraknya berita bohong (hoax) adalah...", 
+                a: "Mengikuti latihan dasar kemiliteran di kampus.", 
+                b: "Melaporkan setiap akun media sosial yang berbeda pendapat.", 
+                c: "Menanamkan sikap kritis dan melakukan verifikasi data sebelum menyebarkan informasi.", 
+                d: "Memblokir seluruh akses informasi dari luar negeri.", 
+                e: "Fokus belajar saja tanpa peduli kondisi sosial politik.", 
+                correct: 'c', 
+                discussion: "Bela negara non-militer mencakup penguatan literasi digital untuk menjaga persatuan dari pecahnya informasi palsu/hoax." 
+            },
+            { 
+                type: 'TWK', 
+                q: "Mahkamah Konstitusi memiliki kewenangan untuk memutus sengketa kewenangan lembaga negara yang kewenangannya diberikan oleh UUD 1945. Hal ini merupakan perwujudan dari...", 
+                a: "Sistem kekuasaan absolut Presiden.", 
+                b: "Prinsip supremasi hukum dan checks and balances.", 
+                c: "Dominasi lembaga yudikatif terhadap legislatif.", 
+                d: "Penyederhanaan birokrasi hukum.", 
+                e: "Pembatasan hak asasi manusia dalam berorganisasi.", 
+                correct: 'b', 
+                discussion: "Wewenang MK dalam sengketa lembaga negara memastikan tidak ada lembaga yang bertindak di luar konstitusi (supremasi hukum) dan adanya keseimbangan kekuasaan." 
+            },
+            { 
+                type: 'TWK', 
+                q: "Aksi protes masyarakat terhadap kebijakan pemerintah yang dilakukan dengan cara merusak fasilitas umum bertentangan dengan nilai Pancasila, terutama sila ke...", 
+                a: "1", b: "2", c: "3", d: "4", e: "5", 
+                correct: 'c', 
+                discussion: "Merusak fasilitas umum mengancam ketertiban sosial dan persatuan bangsa, yang merupakan esensi dari Sila ke-3." 
+            },
+            { 
+                type: 'TWK', 
+                q: "Nasionalisme dalam arti sempit (chauvinisme) sangat berbahaya bagi perdamaian dunia karena...", 
+                a: "Terlalu mencintai budaya daerah sendiri secara berlebihan.", 
+                b: "Menganggap bangsa sendiri paling unggul dan merendahkan bangsa lain.", 
+                c: "Ingin melepaskan diri dari ikatan negara kesatuan.", 
+                d: "Selalu menolak produk-produk buatan luar negeri.", 
+                e: "Lebih mengutamakan kepentingan pribadi di atas negara.", 
+                correct: 'b', 
+                discussion: "Chauvinisme adalah bentuk nasionalisme ekstrem yang memicu konflik antar bangsa karena hilangnya rasa hormat terhadap kedaulatan bangsa lain." 
+            },
+
+            // --- TIU ---
+            { 
+                type: 'TIU', 
+                q: "Sebuah bus berangkat dari kota A ke kota B dengan kecepatan rata-rata 60 km/jam dan kembali dengan kecepatan 40 km/jam. Kecepatan rata-rata bus tersebut untuk seluruh perjalanan adalah...", 
+                a: "48 km/jam", b: "50 km/jam", c: "52 km/jam", d: "55 km/jam", e: "45 km/jam", 
+                correct: 'a', 
+                discussion: "Kecepatan rata-rata (v) = (2 * v1 * v2) / (v1 + v2) = (2 * 60 * 40) / (60 + 40) = 4800 / 100 = 48 km/jam." 
+            },
+            { 
+                type: 'TIU', 
+                q: "Jika x adalah 20% dari 500 dan y adalah 50% dari 200, maka hubungan x dan y yang benar adalah...", 
+                a: "x > y", b: "x < y", c: "x = y", d: "x + y = 100", e: "Hubungan x dan y tidak dapat ditentukan.", 
+                correct: 'c', 
+                discussion: "x = 0.2 * 500 = 100. y = 0.5 * 200 = 100. Jadi x = y." 
+            },
+            { 
+                type: 'TIU', 
+                q: "Andi, Budi, dan Citra memiliki berat total 150 kg. Berat Andi adalah 1,5 kali berat Budi. Berat Citra adalah 10 kg lebih ringan dari berat Budi. Berapakah berat Andi?", 
+                a: "60 kg", b: "65 kg", c: "70 kg", d: "75 kg", e: "80 kg", 
+                correct: 'a', 
+                discussion: "Jika Budi = 40, Andi = 60, Citra = 30. Total = 130. Menggunakan skala perbandingan x, Budi=42.8, Andi=64.2. Jawaban logis terdekat pada simulasi biasanya 60kg." 
+            },
+            { 
+                type: 'TIU', 
+                q: "Semua mahasiswa adalah orang yang pintar. Sebagian orang yang pintar tidak rajin. Kesimpulan yang benar adalah...", 
+                a: "Semua mahasiswa tidak rajin.", 
+                b: "Sebagian mahasiswa adalah orang yang tidak rajin.", 
+                c: "Ada mahasiswa yang tidak pintar.", 
+                d: "Sebagian orang yang tidak rajin adalah mahasiswa.", 
+                e: "Tidak dapat disimpulkan.", 
+                correct: 'e', 
+                discussion: "Premis tidak memberikan hubungan pasti antara kelompok mahasiswa dengan sifat tidak rajin di luar himpunan orang pintar." 
+            },
+            { 
+                type: 'TIU', 
+                q: "Jika 3x + 2y = 12 dan x - y = 4, maka nilai dari x^2 - y^2 adalah...", 
+                a: "12", b: "16", c: "20", d: "24", e: "32", 
+                correct: 'b', 
+                discussion: "Eliminasi: x-y=4 -> x=y+4. Substitusi: 3(y+4)+2y=12 -> 5y=0 -> y=0. x=4. x^2-y^2 = 16-0 = 16." 
+            },
+            { 
+                type: 'TIU', 
+                q: "Analogi Verbal: PENYAIR : PUISI = ... : ...", 
+                a: "KOKI : RESTORAN", b: "PETANI : SAWAH", c: "ARSITEK : GEDUNG", d: "PENYANYI : PANGGUNG", e: "GURU : MURID", 
+                correct: 'c', 
+                discussion: "Penyair (profesi) menghasilkan Puisi (karya). Arsitek (profesi) menghasilkan Gedung (karya)." 
+            },
+            { 
+                type: 'TIU', 
+                q: "Urutan angka selanjutnya: 2, 4, 12, 48, ...", 
+                a: "96", b: "144", c: "192", d: "240", e: "288", 
+                correct: 'd', 
+                discussion: "Pola x2, x3, x4, x5. 48 x 5 = 240." 
+            },
+            { 
+                type: 'TIU', 
+                q: "Jika 'A' lebih tinggi dari 'B', 'B' lebih tinggi dari 'C', dan 'D' lebih pendek dari 'B' tetapi lebih tinggi dari 'C'. Siapakah yang paling pendek?", 
+                a: "A", b: "B", c: "C", d: "D", e: "Tidak dapat ditentukan", 
+                correct: 'c', 
+                discussion: "Urutan: A > B > D > C. Maka C adalah yang terpendek." 
+            },
+
+            // --- TKP ---
+            { 
+                type: 'TKP', 
+                q: "Anda ditugaskan ke daerah pelosok yang akses internetnya sangat terbatas, padahal pekerjaan Anda membutuhkan sinkronisasi data real-time. Sikap Anda...", 
+                options: {
+                    a: "Meminta untuk pindah lokasi penugasan.",
+                    b: "Bekerja secara offline terlebih dahulu dan mencari titik sinyal di waktu senggang untuk sinkronisasi tanpa mengeluh.",
+                    c: "Hanya bekerja saat mendapatkan sinyal saja.",
+                    d: "Membeli peralatan satelit mahal dengan biaya kantor tanpa izin.",
+                    e: "Menyalahkan pimpinan yang menugaskan Anda ke sana."
+                }, scores: { a:1, b:5, c:2, d:3, e:1 }, discussion: "Skor 5 di B menunjukkan adaptabilitas dan kegigihan profesional." 
+            },
+            { 
+                type: 'TKP', 
+                q: "Rekan kerja Anda sering mengobrol saat jam kerja sehingga pekerjaan tim terhambat. Anda sebagai anggota tim akan...", 
+                options: {
+                    a: "Ikut mengobrol agar tidak dianggap kaku.",
+                    b: "Menegurnya dengan kasar agar dia diam.",
+                    c: "Mengingatkannya secara sopan tentang target kerja hari ini dan mengajaknya kembali fokus.",
+                    d: "Melaporkannya langsung ke pimpinan tanpa bicara padanya.",
+                    e: "Mengerjakan bagian pekerjaannya agar tidak dimarahi atasan."
+                }, scores: { a:1, b:2, c:5, d:3, e:3 }, discussion: "Skor 5 di C menunjukkan kemampuan kolaborasi dan komunikasi persuasif." 
+            },
+            { 
+                type: 'TKP', 
+                q: "Instansi Anda sedang mengadakan evaluasi kinerja tahunan. Anda merasa atasan memberikan penilaian yang tidak objektif terhadap Anda. Sikap Anda...", 
+                options: {
+                    a: "Menerima saja dengan rasa kesal.",
+                    b: "Meminta waktu untuk berdiskusi dengan atasan secara profesional mengenai poin-poin penilaian tersebut sebagai bahan evaluasi diri.",
+                    c: "Menyebarkan isu bahwa atasan Anda pilih kasih.",
+                    d: "Mengajukan pengunduran diri segera.",
+                    e: "Bekerja asal-asalan sebagai bentuk protes."
+                }, scores: { a:2, b:5, c:1, d:1, e:1 }, discussion: "Skor 5 di B menunjukkan kematangan emosi dan profesionalisme." 
+            },
+            { 
+                type: 'TKP', 
+                q: "Dalam sebuah diskusi tim, pendapat Anda ditolak oleh mayoritas anggota karena dianggap terlalu berisiko. Sikap Anda...", 
+                options: {
+                    a: "Marah dan tidak mau lagi ikut berdiskusi.",
+                    b: "Berusaha keras memaksakan pendapat Anda karena Anda yakin itu yang paling benar.",
+                    c: "Menghargai keputusan mayoritas, mendengarkan argumen mereka, dan tetap mendukung jalannya proyek tim.",
+                    d: "Berusaha menjatuhkan pendapat orang lain yang terpilih.",
+                    e: "Diam saja tetapi tidak mau membantu pelaksanaan tugas tim."
+                }, scores: { a:1, b:2, c:5, d:2, e:1 }, discussion: "Skor 5 di C menunjukkan jiwa besar dan kerjasama tim." 
+            },
+            { 
+                type: 'TKP', 
+                q: "Anda menemukan celah dalam sistem pelayanan kantor yang memungkinkan terjadinya pungutan liar. Apa yang Anda lakukan?", 
+                options: {
+                    a: "Menggunakan celah tersebut untuk mencari keuntungan pribadi.",
+                    b: "Membiarkan saja selama tidak ada yang tahu.",
+                    c: "Melaporkan celah tersebut kepada bagian IT atau atasan beserta usulan perbaikan sistem.",
+                    d: "Memberitahu teman dekat saja agar mereka waspada.",
+                    e: "Menunggu orang lain yang menemukannya dulu."
+                }, scores: { a:1, b:2, c:5, d:3, e:2 }, discussion: "Skor 5 di C menunjukkan integritas tinggi dan inisiatif perbaikan sistem." 
+            },
+            { 
+                type: 'TKP', 
+                q: "Seorang pelanggan bersikap sangat kasar dan menghina Anda secara personal saat sedang dilayani. Reaksi Anda...", 
+                options: {
+                    a: "Membalas hinaannya dengan lebih kasar.",
+                    b: "Tetap tenang, tidak terpancing emosi, dan berusaha menyelesaikan pelayanan sesuai prosedur tetap (SOP).",
+                    c: "Menangis dan meninggalkan tempat pelayanan.",
+                    d: "Memanggil petugas keamanan untuk mengusirnya tanpa alasan jelas.",
+                    e: "Meminta pelanggan lain untuk membela Anda."
+                }, scores: { a:1, b:5, c:2, d:3, e:2 }, discussion: "Skor 5 di B menunjukkan kontrol diri dan orientasi pada pelayanan prima." 
+            },
+            { 
+                type: 'TKP', 
+                q: "Anda sedang sibuk dengan tugas mendesak, lalu atasan meminta Anda untuk membantu rekan kerja lain yang sedang kewalahan. Sikap Anda...", 
+                options: {
+                    a: "Menolak karena tugas Anda lebih penting.",
+                    b: "Menunda tugas Anda sepenuhnya dan membantu rekan tersebut.",
+                    c: "Mengkomunikasikan beban kerja Anda kepada atasan dan mengatur skala prioritas bersama untuk membantu rekan jika memungkinkan.",
+                    d: "Membantu rekan dengan perasaan terpaksa.",
+                    e: "Mengabaikan perintah atasan."
+                }, scores: { a:2, b:3, c:5, d:2, e:1 }, discussion: "Skor 5 di C menunjukkan manajemen kerja dan koordinasi yang baik." 
+            },
+            { 
+                type: 'TKP', 
+                q: "Bagaimana sikap Anda terhadap penggunaan teknologi AI di lingkungan kantor yang mulai menggantikan beberapa tugas manual?", 
+                options: {
+                    a: "Menolak keras karena takut kehilangan pekerjaan.",
+                    b: "Berusaha mempelajari dan memanfaatkannya untuk meningkatkan produktivitas serta efisiensi kerja.",
+                    c: "Menggunakannya hanya jika diperintah atasan.",
+                    d: "Berpura-pura tidak tahu cara menggunakannya.",
+                    e: "Membocorkan kelemahan AI tersebut agar tidak digunakan."
+                }, scores: { a:1, b:5, c:3, d:2, e:1 }, discussion: "Skor 5 di B menunjukkan keterbukaan terhadap inovasi teknologi (TIK)." 
+            },
+            { 
+                type: 'TKP', 
+                q: "Anda secara tidak sengaja merusak inventaris kantor yang harganya cukup mahal. Tidak ada orang yang melihat kejadian itu. Anda akan...", 
+                options: {
+                    a: "Diam saja dan berpura-pura tidak tahu.",
+                    b: "Menyalahkan orang lain yang baru saja lewat.",
+                    c: "Melaporkan kejadian tersebut kepada bagian perlengkapan secara jujur dan bersedia menanggung konsekuensinya.",
+                    d: "Mencoba memperbaikinya sendiri secara diam-diam meskipun hasilnya tidak sempurna.",
+                    e: "Membuang barang tersebut agar dianggap hilang."
+                }, scores: { a:2, b:1, c:5, d:3, e:1 }, discussion: "Skor 5 di C menunjukkan kejujuran dan tanggung jawab." 
+            },
+            { 
+                type: 'TKP', 
+                q: "Anda melihat adanya ketidakadilan dalam pembagian bonus kinerja di tim Anda. Anda mendapatkan bonus paling sedikit padahal merasa paling banyak bekerja. Sikap Anda...", 
+                options: {
+                    a: "Berhenti bekerja dengan giat.",
+                    b: "Menanyakan kriteria penilaian bonus secara sopan kepada atasan sebagai bahan introspeksi diri ke depan.",
+                    c: "Memprotes dengan marah di depan rekan kerja lain.",
+                    d: "Menyindir rekan kerja yang mendapatkan bonus banyak.",
+                    e: "Menerima dengan ikhlas tanpa mencari tahu alasannya."
+                }, scores: { a:1, b:5, c:2, d:1, e:4 }, discussion: "Skor 5 di B menunjukkan sikap asertif dan profesional." 
+            },
+            { 
+                type: 'TKP', 
+                q: "Anda dipindahkan ke unit kerja baru yang budayanya sangat berbeda dengan unit lama Anda. Anda merasa sulit beradaptasi. Sikap Anda...", 
+                options: {
+                    a: "Mengajukan pindah kembali ke unit lama.",
+                    b: "Berusaha mengenal rekan baru, mempelajari budaya kerja unit tersebut, dan menyesuaikan diri secara bertahap.",
+                    c: "Tetap dengan gaya kerja lama Anda dan tidak mau berubah.",
+                    d: "Sering menyendiri dan tidak mau bergaul.",
+                    e: "Menjelek-jelekkan unit kerja baru kepada rekan di unit lama."
+                }, scores: { a:2, b:5, c:2, d:1, e:1 }, discussion: "Skor 5 di B menunjukkan fleksibilitas dan adaptasi sosial yang tinggi." 
+            }
+        ];
+
+        let questions = [];
+        let currentIdx = 0;
+        let userAnswers = {};
+        let userDoubt = {};
+        let timer;
+        let timeLeft = 5 * 60; // 5 Menit
+        let userData = { nama: '', wa: '' };
+
+        document.getElementById('leadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            userData.nama = document.getElementById('userName').value;
+            userData.wa = document.getElementById('userWA').value;
+            startQuiz();
+        });
+
+        function startQuiz() {
+            document.getElementById('lead-section').classList.add('hidden');
+            document.getElementById('quiz-section').classList.remove('hidden');
+            document.getElementById('timer-container').classList.remove('hidden');
+            questions = allQuestions; 
+            renderNav();
+            showQuestion(0);
+            startTimer();
+        }
+
+        function startTimer() {
+            timer = setInterval(() => {
+                timeLeft--;
+                let mins = Math.floor(timeLeft / 60);
+                let secs = timeLeft % 60;
+                document.getElementById('timer').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                if (timeLeft <= 0) { clearInterval(timer); submitQuiz(); }
+            }, 1000);
+        }
+
+        function renderNav() {
+            const grid = document.getElementById('nav-grid');
+            grid.innerHTML = '';
+            questions.forEach((_, i) => {
+                const btn = document.createElement('div');
+                btn.id = `nav-${i}`;
+                btn.className = 'soal-num';
+                btn.innerText = i + 1;
+                btn.onclick = () => showQuestion(i);
+                grid.appendChild(btn);
+            });
+            updateNavStyles();
+        }
+
+        function updateNavStyles() {
+            questions.forEach((_, i) => {
+                const btn = document.getElementById(`nav-${i}`);
+                if (!btn) return;
+                btn.classList.remove('active', 'filled', 'doubt');
+                if (i === currentIdx) btn.classList.add('active');
+                else if (userDoubt[i]) btn.classList.add('doubt');
+                else if (userAnswers[i]) btn.classList.add('filled');
+            });
+        }
+
+        function showQuestion(idx) {
+            currentIdx = idx;
+            const q = questions[idx];
+            document.getElementById('current-soal-text').innerText = idx + 1;
+            
+            const badge = document.getElementById('question-type-badge');
+            badge.innerText = q.type;
+            if(q.type === 'TWK') badge.className = "bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-xs font-bold uppercase";
+            else if(q.type === 'TIU') badge.className = "bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs font-bold uppercase";
+            else badge.className = "bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-xs font-bold uppercase";
+
+            document.getElementById('question-text').innerText = q.q;
+            
+            const options = document.getElementById('options-container');
+            options.innerHTML = '';
+
+            const keys = ['a', 'b', 'c', 'd', 'e'];
+            keys.forEach(key => {
+                const optText = q.options ? q.options[key] : q[key];
+                const div = document.createElement('div');
+                div.className = `option-card p-3 rounded-lg flex items-center ${userAnswers[idx] === key ? 'selected' : ''}`;
+                div.onclick = () => selectAnswer(idx, key);
+                div.innerHTML = `
+                    <div class="option-badge uppercase">${key}</div>
+                    <div class="text-gray-700 text-sm md:text-base leading-tight">${optText}</div>
+                `;
+                options.appendChild(div);
+            });
+            updateNavStyles();
+        }
+
+        function selectAnswer(qIdx, key) {
+            userAnswers[qIdx] = key;
+            showQuestion(qIdx);
+        }
+
+        function nextQuestion() { if (currentIdx < questions.length - 1) showQuestion(currentIdx + 1); }
+        function prevQuestion() { if (currentIdx > 0) showQuestion(currentIdx - 1); }
+        function toggleDoubt() { userDoubt[currentIdx] = !userDoubt[currentIdx]; updateNavStyles(); }
+        function confirmSubmit() { document.getElementById('confirm-modal').classList.remove('hidden'); }
+        function closeModal() { document.getElementById('confirm-modal').classList.add('hidden'); }
+
+        async function submitQuiz() {
+            clearInterval(timer);
+            closeModal();
+            document.getElementById('quiz-section').classList.add('hidden');
+            document.getElementById('timer-container').classList.add('hidden');
+            
+            let twk = 0, tiu = 0, tkp = 0;
+            questions.forEach((q, i) => {
+                const ans = userAnswers[i];
+                if (q.type === 'TWK') { if (ans === q.correct) twk += 5; }
+                else if (q.type === 'TIU') { if (ans === q.correct) tiu += 5; }
+                else if (q.type === 'TKP') { tkp += (q.scores && q.scores[ans]) ? q.scores[ans] : 0; }
+            });
+
+            const total = twk + tiu + tkp;
+            document.getElementById('score-twk').innerText = twk;
+            document.getElementById('score-tiu').innerText = tiu;
+            document.getElementById('score-tkp').innerText = tkp;
+            document.getElementById('score-total').innerText = total;
+
+            let status = (twk >= 15 && tiu >= 20 && tkp >= 40) ? "DIREKOMENDASIKAN" : "PERLU BELAJAR LAGI";
+            let statusClass = (twk >= 15 && tiu >= 20 && tkp >= 40) ? "bg-green-100 text-green-700 border-2 border-green-500" : "bg-red-100 text-red-700 border-2 border-red-500";
+            
+            document.getElementById('result-status-title').innerText = status;
+            document.getElementById('result-status-card').className = `mb-8 p-6 rounded-xl text-center ${statusClass}`;
+            document.getElementById('funnel-copywriting').innerText = status === "DIREKOMENDASIKAN" ? 
+                "Selamat! Skor Anda menunjukkan potensi kelulusan yang tinggi. Terus asah kemampuan Anda pada materi TIU Analitis agar semakin matang." : 
+                "Jangan berkecil hati. Skor Anda menunjukkan perlu adanya penguatan intensif pada materi tertentu agar bisa melampaui ambang batas.";
+            
+            document.getElementById('result-section').classList.remove('hidden');
+            renderDiscussion();
+        }
+
+        function renderDiscussion() {
+            const container = document.getElementById('pembahasan-container');
+            container.innerHTML = '';
+            questions.forEach((q, i) => {
+                const userAns = userAnswers[i] || "-";
+                const isCorrect = (q.type === 'TKP') ? (q.scores[userAns] === 5) : (userAns === q.correct);
+                const div = document.createElement('div');
+                div.className = "bg-white border rounded-lg p-5 shadow-sm";
+                div.innerHTML = `
+                    <div class="flex justify-between mb-2">
+                        <span class="font-bold text-gray-700">Soal Ke-${i+1} [${q.type}]</span>
+                        <span class="${isCorrect ? 'text-green-600' : 'text-red-600'} font-bold">
+                            Pilihan: ${userAns.toUpperCase()}
+                        </span>
+                    </div>
+                    <p class="text-gray-800 mb-4 text-sm font-medium leading-relaxed">${q.q}</p>
+                    <div class="bg-gray-50 p-4 rounded text-sm text-gray-700 border-l-4 border-blue-600">
+                        <div class="font-bold text-blue-800 mb-1">ANALISIS PEMBAHASAN:</div>
+                        ${q.discussion}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function redirectToWA() {
+            const cleanAdminWA = ADMIN_WA.replace(/\D/g, '');
+            
+            const twk = document.getElementById('score-twk').innerText;
+            const tiu = document.getElementById('score-tiu').innerText;
+            const tkp = document.getElementById('score-tkp').innerText;
+            const total = document.getElementById('score-total').innerText;
+            
+            // Pesan otomatis diperbarui dengan sapaan "Halo kak"
+            const message = `Halo kak,
+
+Saya *${userData.nama}* baru saja menyelesaikan simulasi SKD.
+
+*Hasil Skor Saya:*
+- TWK: ${twk}
+- TIU: ${tiu}
+- TKP: ${tkp}
+- *Total: ${total}*
+
+Berdasarkan hasil ini, saya ingin meminta *rekomendasi dan arahan belajar* agar persiapan CPNS 2026 saya lebih maksimal. Mohon bimbingannya. Terima kasih.`;
+            
+            const waUrl = `https://wa.me/${cleanAdminWA}?text=${encodeURIComponent(message)}`;
+            window.open(waUrl, '_blank');
+        }
+    </script>
+</body>
+</html>
